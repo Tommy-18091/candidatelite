@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fallback only (tests, a Tomcat without bin/setenv.sh): logs go to stdout. The packaged Tomcat
+     uses conf/candidatelite-logback.xml, which writes logs/application.log (D-121).
+     MDC: requestId, userId, tenantId, ip. Never log secrets or candidate PII. -->
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} req=%X{requestId:--} user=%X{userId:--} tenant=%X{tenantId:--} ip=%X{ip:--} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="com.candidatelite" level="INFO"/>
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.hibernate.orm.deprecation" level="ERROR"/>
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+    <logger name="org.flywaydb" level="INFO"/>
+    <logger name="org.apache.camel" level="INFO"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

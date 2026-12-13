@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  API routing (Camel XML DSL, loaded without Spring by CamelBootstrap).
+
+  Every REST operation is a route whose routeId is the operation key. All of them go
+  to one route, direct:dispatch, which calls the CentralDispatcher. The dispatcher asks
+  the ControllerFactory for the handler registered under that operation key.
+
+  Paths are relative to the Camel servlet mapping (/api/*).
+  Security (authentication, CSRF, tenant, roles) is enforced by servlet filters
+  BEFORE a request reaches Camel; see security.xml.
+-->
+<camel>
+
+    <restConfiguration component="servlet" bindingMode="off" inlineRoutes="false"/>
+
+    <rest path="/health">
+        <get routeId="health.get"><to uri="direct:dispatch"/></get>
+    </rest>
+
+    <rest path="/auth">
+        <post path="/signup"        routeId="auth.signup"><to uri="direct:dispatch"/></post>
+        <post path="/login"         routeId="auth.login"><to uri="direct:dispatch"/></post>
+        <post path="/logout"        routeId="auth.logout"><to uri="direct:dispatch"/></post>
+        <get  path="/me"            routeId="auth.me"><to uri="direct:dispatch"/></get>
+        <post path="/change-password" routeId="auth.changePassword"><to uri="direct:dispatch"/></post>
+    </rest>
+
+    <rest path="/org">
+        <get  path="/members"                routeId="org.members.list"><to uri="direct:dispatch"/></get>
+        <post path="/members"                routeId="org.members.add"><to uri="direct:dispatch"/></post>
+        <put  path="/members/{userId}/teams" routeId="org.members.teams"><to uri="direct:dispatch"/></put>
+    </rest>
+
+    <rest path="/teams">
+        <get                                 routeId="teams.list"><to uri="direct:dispatch"/></get>
+        <post                                routeId="teams.create"><to uri="direct:dispatch"/></post>
+    </rest>
+
+    <rest path="/jobs">
+        <get                                 routeId="jobs.list"><to uri="direct:dispatch"/></get>
+        <post                                routeId="jobs.create"><to uri="direct:dispatch"/></post>
+        <put  path="/{id}/status"            routeId="jobs.status"><to uri="direct:dispatch"/></put>
+    </rest>
+
+    <rest path="/candidates">
+        <get                                 routeId="candidates.list"><to uri="direct:dispatch"/></get>
+        <post                                routeId="candidates.create"><to uri="direct:dispatch"/></post>
+        <get    path="/{id}"                 routeId="candidates.get"><to uri="direct:dispatch"/></get>
+        <put    path="/{id}"                 routeId="candidates.update"><to uri="direct:dispatch"/></put>
+        <delete path="/{id}"                 routeId="candidates.delete"><to uri="direct:dispatch"/></delete>
+        <put    path="/{id}/jobs/{jobId}/status" routeId="candidates.applicationStatus"><to uri="direct:dispatch"/></put>
+    </rest>
+
+    <rest path="/audit-logs">
+        <get routeId="audit.list"><to uri="direct:dispatch"/></get>
+    </rest>
+
+    <route id="dispatch">
+        <from uri="direct:dispatch"/>
+        <process ref="dispatcher"/>
+    </route>
+
+</camel>

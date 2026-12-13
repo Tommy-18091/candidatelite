@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<!--
+  Tenant SessionFactory: schema-per-tenant (one db<organization id> schema per organization in database candidatelite).
+  TenantConnectionProvider takes a connection from the shared tenant pool and sets its
+  search_path to the schema of the tenant identifier given to the session. There is no
+  default tenant schema: an unknown tenant fails. Tables owned by Flyway (db/tenant).
+
+  Tenant entities (tables created by Flyway db/tenant/V1__company_schema.sql).
+-->
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.dialect">org.hibernate.dialect.PostgreSQLDialect</property>
+        <property name="hibernate.hbm2ddl.auto">none</property>
+        <property name="hibernate.jdbc.time_zone">UTC</property>
+        <property name="hibernate.show_sql">false</property>
+        <property name="hibernate.connection.provider_disables_autocommit">true</property>
+
+        <mapping class="com.candidatelite.entity.Team"/>
+        <mapping class="com.candidatelite.entity.TeamMember"/>
+        <mapping class="com.candidatelite.entity.Job"/>
+        <mapping class="com.candidatelite.entity.Candidate"/>
+        <mapping class="com.candidatelite.entity.CandidateJob"/>
+    </session-factory>
+</hibernate-configuration>

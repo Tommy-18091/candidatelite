@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CandidateLite application log (D-121). Tomcat passes this file to the app with
+  -Dlogback.configurationFile (bin/setenv.sh); the WAR's own logback.xml is only the fallback
+  for running outside this Tomcat (tests).
+
+  Output: logs/application.log, a new file every day (application.YYYY-MM-DD.log), 30 days kept.
+  Every line carries the request id, signed-in user, company and client IP (MDC).
+
+  Changes here are picked up within 30 seconds, no restart needed. For debugging set
+  com.candidatelite to DEBUG. Logs never hold passwords, tokens or candidate personal data.
+-->
+<configuration scan="true" scanPeriod="30 seconds">
+
+    <property name="LOG_DIR" value="${catalina.base}/logs"/>
+    <property name="PATTERN"
+              value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} req=%X{requestId:--} user=%X{userId:--} tenant=%X{tenantId:--} ip=%X{ip:--} - %msg%n"/>
+
+    <appender name="APPLICATION" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/application.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/application.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- catalina.out keeps only warnings and errors -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <encoder>
+            <pattern>${PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Our code: INFO shows every operation and every security event; DEBUG adds the detail -->
+    <logger name="com.candidatelite" level="INFO"/>
+
+    <!-- Tomcat's rate limiter (web.xml), bridged from Tomcat logging by logging.properties in the app jar -->
+    <logger name="org.apache.catalina.filters.RateLimitFilter" level="INFO"/>
+
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.hibernate.orm.deprecation" level="ERROR"/>
+    <!-- SQL statements, for debugging only: -->
+    <!-- <logger name="org.hibernate.SQL" level="DEBUG"/> -->
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+    <logger name="org.flywaydb" level="INFO"/>
+    <logger name="org.apache.camel" level="INFO"/>
+
+    <root level="WARN">
+        <appender-ref ref="APPLICATION"/>
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

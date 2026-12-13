@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CandidateLite: how to run it</title>
+<!-- Source of CandidateLite-Run-Guide.pdf. Rebuild: scripts/build-run-guide.sh -->
+<style>
+  @page { size: A4; margin: 18mm 18mm 18mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", "Helvetica Neue", Arial, sans-serif; font-size: 10.2pt; line-height: 1.5;
+         color: #1b2433; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 2mm; color: #12213f; }
+  .subtitle { color: #5b6678; font-size: 11pt; margin: 0 0 7mm; }
+  h2 { font-size: 13.5pt; color: #12213f; margin: 8mm 0 2.5mm; padding-bottom: 1.2mm; border-bottom: 1px solid #d9dee7;
+       break-after: avoid; }
+  h3 { font-size: 11pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  code { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 8.9pt; background: #eef1f6;
+         padding: 0.2mm 1.2mm; border-radius: 3px; }
+  pre { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 8.9pt; background: #f2f4f8;
+        border: 1px solid #dfe3ea; border-radius: 4px; padding: 2.5mm 3.5mm; margin: 1.5mm 0 3.5mm;
+        white-space: pre-wrap; break-inside: avoid; }
+  pre .c { color: #6a7486; }
+  table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 4mm; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 2.5mm; border-bottom: 1px solid #e1e5ec; }
+  th { font-size: 8.8pt; text-transform: uppercase; letter-spacing: 0.04em; color: #5b6678; border-bottom: 1.5px solid #c9d0db; }
+  .box { border: 1px solid #c9d6f2; background: #f3f7ff; border-radius: 5px; padding: 3mm 4mm; margin: 2mm 0 4mm; break-inside: avoid; }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+  .step { display: grid; grid-template-columns: 8mm 1fr; gap: 0 2mm; margin-bottom: 2mm; break-inside: avoid; }
+  .num { width: 6.5mm; height: 6.5mm; border-radius: 50%; background: #2357d6; color: #fff; font-weight: bold;
+         font-size: 9.5pt; display: flex; align-items: center; justify-content: center; margin-top: 0.4mm; }
+  .step h3 { margin-top: 0.6mm; }
+  figure { margin: 2mm 0 5mm; break-inside: avoid; }
+  figure img { width: 80%; display: block; margin: 0 auto; border: 1px solid #d5dae3; border-radius: 4px; }
+  figcaption { font-size: 8.8pt; color: #5b6678; margin-top: 1.2mm; text-align: center; }
+  .page-break { break-before: page; }
+  .muted { color: #5b6678; }
+</style>
+</head>
+<body>
+
+<h1>CandidateLite</h1>
+<p class="subtitle">A small multi-company candidate tracker: how to run it and what to try</p>
+
+<p>CandidateLite lets a company's HR person manage teams, jobs and recruiters. Recruiters add the
+candidates for their own teams, and HR moves each application through
+<em>Applied → Interview in progress → Selected / Rejected</em>. Every company that signs up gets its
+own PostgreSQL schema, so companies cannot see each other's data.</p>
+
+<p>The zip you received is a ready-to-run Apache Tomcat 10.1. The application is already deployed in it
+(<code>webapps/ROOT.war</code>, Java backend and Ember frontend in one file), along with
+scripts that set up the database, start the server and load demo data.</p>
+
+<h2>1. What you need</h2>
+<table>
+  <tr><th>Requirement</th><th>Notes</th></tr>
+  <tr><td>Linux (x64) or macOS (Apple Silicon or Intel)</td><td>On Windows, use WSL2 (Ubuntu) and run everything inside it.</td></tr>
+  <tr><td>PostgreSQL 14 or newer, running locally</td><td>Server and the <code>psql</code> client, on the default port 5432.</td></tr>
+</table>
+<p><b>No Java to install:</b> a Java 17 runtime for each platform is bundled in <code>jre/</code>, and the scripts pick
+the right one. Ports 8443 (the app, HTTPS), 8080 (redirects to HTTPS) and 8005 (Tomcat's shutdown port) must be free.</p>
+<p class="muted">Installing PostgreSQL. Ubuntu/WSL: <code>sudo apt install postgresql</code>.
+macOS with Homebrew: <code>brew install postgresql@16</code>, then <code>brew services start postgresql@16</code>.
+Postgres.app also works.</p>
+
+<h2>2. Run it (about five minutes)</h2>
+
+<div class="box">
+<p><b>Quick start: one command does everything.</b> After unzipping, run this as your normal user (not with sudo):</p>
+<pre>cd apache-tomcat-10.1.63
+sh quickstart.sh                <span class="c"># database (first time), start, demo data</span>
+sh quickstart.sh --with-tests   <span class="c"># the same, then the 78 automated tests</span></pre>
+<p>It checks the requirements, creates the database (on Linux it asks for your sudo password once), starts the
+application, loads the demo data and prints the logins. Then open <code>https://localhost:8443</code> (step 5).
+Running it again is safe: it skips what is already done. Steps 1 to 4 below are the same thing done by hand.</p>
+</div>
+
+<div class="step"><div class="num">1</div><div>
+<h3>Unzip and enter the folder</h3>
+<pre>unzip candidatelite-tomcat.zip
+cd apache-tomcat-10.1.63</pre>
+</div></div>
+
+<div class="step"><div class="num">2</div><div>
+<h3>Create the database (once)</h3>
+<pre>scripts/setup-database.sh</pre>
+<p>This creates the PostgreSQL role <code>candidatelite_app</code> and an empty database <code>candidatelite</code>,
+and writes <code>conf/candidatelite.properties</code> with a randomly generated password. It needs the PostgreSQL
+superuser once:</p>
+<ul>
+  <li><b>Linux:</b> it runs <code>sudo -u postgres psql</code>, so it may ask for <em>your</em> sudo password.</li>
+  <li><b>macOS (Homebrew, Postgres.app):</b> your own account is the superuser; nothing to enter.</li>
+  <li><b>Other setups</b> (Docker, a password-protected <code>postgres</code> user):<br>
+      <code>PSQL_ADMIN="psql -h localhost -U postgres" scripts/setup-database.sh</code></li>
+</ul>
+<p>It never drops anything, so it is safe to run again. The tables are not created here: the application
+creates them with Flyway when it starts.</p>
+</div></div>
+
+<div class="step"><div class="num">3</div><div>
+<h3>Start the application</h3>
+<pre>bin/tomcat.sh start          <span class="c"># waits until the app answers, then prints "Ready: https://localhost:8443"</span></pre>
+<p>It runs on the bundled Java runtime and prints which one it uses. HTTPS uses the self-signed certificate that comes
+in the zip (<code>conf/ssl/</code>, valid until early 2029 for localhost), so nothing else, not even <code>openssl</code>, is needed.</p>
+</div></div>
+
+<div class="step"><div class="num">4</div><div>
+<h3>Load the demo data</h3>
+<pre>scripts/seed-demo-data.sh</pre>
+<p>It goes through the public API, just as the UI does. It creates the company <b>Brightpath Talent</b> with
+three teams, four jobs, three recruiters and six candidates whose applications are at different stages.
+If you run it again, it only prints the logins.</p>
+</div></div>
+
+<div class="step"><div class="num">5</div><div>
+<h3>Open <code>https://localhost:8443</code> and sign in</h3>
+<p>The certificate is self-signed, so the browser warns once ("Your connection is not private"):
+choose <b>Advanced → Proceed to localhost</b>. <code>http://localhost:8080</code> redirects to HTTPS.</p>
+<div class="box">
+<p><b>Every demo user's password: <code>Demo-Password-1</code></b></p>
+<table style="margin:1mm 0 0">
+  <tr><th>Who</th><th>Email (the login)</th><th>Teams</th></tr>
+  <tr><td>Priya Sharma, HR</td><td><code>priya@brightpath.example</code></td><td>All teams</td></tr>
+  <tr><td>Arjun Mehta, recruiter</td><td><code>arjun@brightpath.example</code></td><td>Engineering</td></tr>
+  <tr><td>Meera Nair, recruiter</td><td><code>meera@brightpath.example</code></td><td>Sales, Design</td></tr>
+  <tr><td>Karthik Iyer, recruiter</td><td><code>karthik@brightpath.example</code></td><td>Engineering, Design</td></tr>
+</table>
+</div>
+</div></div>
+
+<h2 class="page-break">3. What to try</h2>
+
+<h3>As HR (priya@brightpath.example)</h3>
+<ul>
+  <li><b>Settings → Recruiters:</b> add a recruiter with a temporary password and at least one team.
+      Sign in as that recruiter in a private window: they must set a new password before they can do anything else.</li>
+  <li><b>Settings → Teams / Jobs:</b> create a team, open a job for it, then close the job.
+      Only HR can create teams and jobs.</li>
+  <li><b>Candidates:</b> HR sees every team's candidates. Search by name, skill, experience range, team, job or status.
+      Open a candidate to change an application's status or to delete the candidate.</li>
+</ul>
+<figure><img src="hr-recruiters.png" alt="HR settings page listing recruiters and their teams">
+<figcaption>HR's Settings → Recruiters: each recruiter belongs to one or more teams.</figcaption></figure>
+
+<figure><img src="hr-candidate.png" alt="Candidate detail page with application status selector">
+<figcaption>A candidate as HR sees it: only HR can change an application's status.</figcaption></figure>
+
+<h3>As a recruiter (e.g. meera@brightpath.example)</h3>
+<ul>
+  <li><b>My candidates</b> shows only the candidates of the recruiter's own teams: Meera sees Sales and Design, never Engineering.</li>
+  <li><b>New candidate:</b> add a candidate to one of your teams. They must apply for at least one of that team's open jobs.
+      Recruiters can edit their teams' candidates, but cannot delete them or change an application's status.</li>
+  <li>Opening an HR page directly (for example <code>/settings/teams</code>) redirects back. The API refuses it
+      too (<code>403</code>), and a candidate from another team returns <code>404</code>, as if it did not exist.</li>
+</ul>
+<figure><img src="recruiter-candidates.png" alt="Recruiter's My candidates page">
+<figcaption>A recruiter's view: only their own teams' candidates, and no Delete button.</figcaption></figure>
+
+<h3>A second company</h3>
+<p>Choose <b>Sign up</b> on the login page to create another company with its own HR user. It gets a separate
+database schema and starts empty: none of Brightpath's data is visible to it.</p>
+
+<div style="break-inside: avoid">
+<h2>4. Everyday commands</h2>
+<p>Run them from the <code>apache-tomcat-10.1.63</code> folder.</p>
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>bin/tomcat.sh start | stop | restart</code></td><td>Starts or stops the application.</td></tr>
+  <tr><td><code>bin/tomcat.sh status</code></td><td>Shows whether it is running.</td></tr>
+  <tr><td><code>bin/tomcat.sh log</code></td><td>Follows the application log <code>logs/application.log</code> (Ctrl+C to stop following).</td></tr>
+  <tr><td><code>scripts/reset-database.sh</code></td><td><b>Deletes all data:</b> stops Tomcat, then drops and recreates the
+      <code>candidatelite</code> database. Asks first. Then run <code>bin/tomcat.sh start</code> and
+      <code>scripts/seed-demo-data.sh</code> for a fresh start.</td></tr>
+  <tr><td><code>scripts/setup-database.sh</code></td><td>One-time database setup (step 2). Safe to run again.</td></tr>
+</table>
+
+</div>
+
+<h3>Logs</h3>
+<p><code>logs/application.log</code> records every request and operation (who, which company, from which IP)
+and every security event at <code>WARN</code>: wrong passwords, an account locked after 5 failures, an expired
+session cookie, CSRF failures, denied access, and requests refused by Tomcat's rate limit
+(more than 300 API calls a minute from one address get <code>429</code>). For more detail, change
+<code>com.candidatelite</code> to <code>DEBUG</code> in <code>conf/candidatelite-logback.xml</code>;
+it is picked up within 30 seconds, no restart. <code>logs/catalina.out</code> keeps Tomcat's own messages.</p>
+<pre>grep WARN logs/application.log      <span class="c"># only the security events</span></pre>
+
+<h3>Automated tests</h3>
+<p>The folder <code>automated_testcase</code> holds two suites that run on the bundled Java: 78 JUnit tests
+(40 unit, 38 integration) and a 45-test API suite (REST Assured) covering all 21 API operations.
+Both call the running application over HTTPS, so start it first.</p>
+<pre>automated_testcase/run-tests.sh           <span class="c"># 78 JUnit tests  -> report/test-report.html</span>
+automated_testcase/run-tests.sh api       <span class="c"># 45 API tests    -> report/api-test-report.html</span>
+automated_testcase/cleanup-test-data.sh   <span class="c"># removes the test_* companies</span></pre>
+<p>Open the HTML reports in a browser: every test as a readable sentence with ✔ or ✘, and in the API report the
+HTTP calls each test made, with request and response. Run the suites a minute apart: Tomcat's rate limit
+(about 300 API calls a minute per IP) refuses the second with 429 otherwise.
+<code>sh quickstart.sh --with-tests</code> runs both for you. Details: <code>automated_testcase/README.md</code>.</p>
+
+<h3>Removing everything afterwards</h3>
+<pre>bin/tomcat.sh stop
+sudo -u postgres psql -c 'DROP DATABASE candidatelite WITH (FORCE)' -c 'DROP ROLE candidatelite_app'
+<span class="c"># macOS: run the same two statements with plain "psql -d postgres"; then delete the folder</span></pre>
+
+<h2>5. If something goes wrong</h2>
+<table>
+  <tr><th>Symptom</th><th>Fix</th></tr>
+  <tr><td><code>Permission denied</code> when running a script</td>
+      <td>The unzip tool dropped the executable bits: <code>chmod +x bin/*.sh scripts/*.sh</code>.</td></tr>
+  <tr><td>macOS: <i>"java" cannot be opened</i></td><td>macOS blocked files from a downloaded zip. Clear the flag once:
+      <code>xattr -dr com.apple.quarantine apache-tomcat-10.1.63</code>.</td></tr>
+  <tr><td><code>No bundled Java runtime</code></td><td>Only on other CPUs (e.g. Linux ARM): install Java 17+ or set <code>JAVA_HOME</code>.</td></tr>
+  <tr><td><code>Run this as your normal user</code></td><td>Don't use <code>sudo</code> for the scripts: they ask for it themselves when needed.</td></tr>
+  <tr><td><code>psql not found</code> or <code>connection refused</code></td>
+      <td>Install and start PostgreSQL (<code>sudo service postgresql start</code> on WSL).</td></tr>
+  <tr><td><code>Not ready after 90s</code></td><td>Read the cause in <code>logs/catalina.out</code>. Usually port 8443 or 8080 is taken or the database
+      cannot be reached: <code>password authentication failed</code> means the role's password and
+      <code>conf/candidatelite.properties</code> differ, and running <code>scripts/setup-database.sh</code> again sets it back.</td></tr>
+  <tr><td>Port 8443 or 8080 is already used</td><td>Stop the other program, or change the port in <code>conf/server.xml</code> and
+      run every command with <code>APP_URL=https://localhost:&lt;port&gt;</code> in front (same for 8443).</td></tr>
+  <tr><td>Certificate expired</td><td><code>scripts/create-certificate.sh --force</code>, then <code>bin/tomcat.sh restart</code>.</td></tr>
+  <tr><td>A login is refused after many wrong passwords</td><td>The account locks for 15 minutes after 5 failed attempts, on purpose.</td></tr>
+</table>
+
+<h2>6. How it is built</h2>
+<table>
+  <tr><th>Layer</th><th>Technology</th></tr>
+  <tr><td>Frontend</td><td>Ember.js 7 (Vite, GJS components), served by Tomcat from the same WAR</td></tr>
+  <tr><td>HTTP and routing</td><td>Jakarta Servlet filters (authentication, CSRF, tenant, authorization) and Apache Camel REST routes in XML</td></tr>
+  <tr><td>Business logic</td><td>Plain Java services and DAOs, no Spring. Each service method owns its transaction.</td></tr>
+  <tr><td>Persistence</td><td>Hibernate 6 with schema-per-tenant multi-tenancy, HikariCP, PostgreSQL</td></tr>
+  <tr><td>Schema</td><td>Flyway: one migration for the shared <code>public</code> schema (users, companies, audit log) and one
+      applied to every company schema (<code>db&lt;company id&gt;</code>)</td></tr>
+  <tr><td>Security</td><td>BCrypt passwords, server-side sessions, CSRF tokens, deny-by-default endpoint rules in
+      <code>security.xml</code>, account lockout, append-only audit log</td></tr>
+  <tr><td>Transport</td><td>HTTPS only (TLS 1.2/1.3, HTTP/2) with a per-machine self-signed certificate; session cookie
+      <code>Secure; HttpOnly; SameSite=Lax</code></td></tr>
+</table>
+<p class="muted">The two main rules, enforced on the server: a recruiter only ever sees their own teams' data, and a
+company only ever sees its own schema.</p>
+
+</body>
+</html>

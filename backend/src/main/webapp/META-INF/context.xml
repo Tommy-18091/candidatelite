@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+    <!-- SameSite=Lax on JSESSIONID (decision D-050) -->
+    <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor"
+                     sameSiteCookies="lax"/>
+    <!-- Do not persist sessions to disk across restarts -->
+    <Manager pathname=""/>
+</Context>

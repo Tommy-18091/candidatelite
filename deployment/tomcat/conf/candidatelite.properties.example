@@ -1,0 +1,21 @@
+# Template for conf/candidatelite.properties. scripts/setup-database.sh creates the real file
+# from it with a generated password (chmod 600). Never commit or ship the real file.
+
+# Database server "default" (connection_config_ref = default)
+db.server.default.host=127.0.0.1
+db.server.default.port=5432
+db.server.default.username=candidatelite_app
+db.server.default.password=CHANGE_ME
+
+# One database: AAA tables in schema public, one schema per company (db<organization id>)
+app.database=candidatelite
+# Pool for AAA/control-plane queries, and one shared pool for all tenant schemas
+controlplane.pool.max=10
+tenant.pool.max=10
+
+# Marks JSESSIONID as Secure (sent over HTTPS only). The app is HTTPS-only (web.xml).
+session.cookie.secure=true
+
+auth.bcrypt.cost=12
+auth.lockout.max-attempts=5
+auth.lockout.minutes=15

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<!--
+  Control-plane SessionFactory: tables in schema public of database candidatelite (AAA + tenant registry).
+  The DataSource (HikariCP) is supplied in code; credentials never live in this file.
+  The schema is owned by Flyway (db/controlplane), so hbm2ddl is off.
+-->
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.dialect">org.hibernate.dialect.PostgreSQLDialect</property>
+        <property name="hibernate.hbm2ddl.auto">none</property>
+        <property name="hibernate.jdbc.time_zone">UTC</property>
+        <property name="hibernate.show_sql">false</property>
+        <property name="hibernate.connection.provider_disables_autocommit">true</property>
+
+        <mapping class="com.candidatelite.entity.User"/>
+        <mapping class="com.candidatelite.entity.Organization"/>
+        <mapping class="com.candidatelite.entity.Membership"/>
+        <mapping class="com.candidatelite.entity.TenantSchema"/>
+        <mapping class="com.candidatelite.entity.AuditLog"/>
+    </session-factory>
+</hibernate-configuration>

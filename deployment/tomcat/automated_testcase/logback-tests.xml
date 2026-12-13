@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Used by run-tests.sh: the application's own log lines are switched off so the output is
+     only the test results (some unit tests feed in broken input on purpose, which logs errors). -->
+<configuration>
+    <root level="OFF"/>
+</configuration>

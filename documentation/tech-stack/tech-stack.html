@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CandidateLite: technology stack</title>
+<!-- Rendered to documentation/CandidateLite-Tech-Stack.pdf by scripts/build-tech-stack.sh -->
+<style>
+ @page { size: A4; margin: 15mm 14mm; }
+ body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.6pt; line-height: 1.45; color: #1b2433; margin: 0; }
+ h1 { font-size: 21pt; margin: 0 0 1mm; color: #12213f; }
+ .subtitle { color: #5b6678; font-size: 11pt; margin: 0 0 5mm; }
+ h2 { font-size: 13pt; color: #12213f; margin: 6mm 0 2mm; padding-bottom: 1mm; border-bottom: 1px solid #d9dee7; break-after: avoid; }
+ h3 { font-size: 10.5pt; margin: 3.5mm 0 0.5mm; break-after: avoid; }
+ p { margin: 0 0 2mm; } ul { margin: 0 0 2.5mm; padding-left: 5mm; } li { margin-bottom: 0.8mm; }
+ code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; }
+ p code, li code, td code { background: #eef1f6; padding: 0 1mm; border-radius: 2px; }
+ table { border-collapse: collapse; width: 100%; margin: 1mm 0 2mm; font-size: 8.6pt; }
+ th, td { text-align: left; vertical-align: top; padding: 0.9mm 2mm; border-bottom: 1px solid #e1e5ec; }
+ th { font-size: 7.8pt; text-transform: uppercase; letter-spacing: .04em; color: #5b6678; border-bottom: 1.4px solid #c9d0db; }
+ table.lib td:first-child { width: 30%; } table.lib td:nth-child(2) { width: 13%; white-space: nowrap; }
+ table.layers td:first-child { width: 17%; font-weight: bold; }
+ tr { break-inside: avoid; }
+ .muted { color: #5b6678; }
+ .box { border: 1px solid #c9d6f2; background: #f3f7ff; border-radius: 5px; padding: 2.5mm 3.5mm; margin: 2mm 0 3mm; break-inside: avoid; }
+ .flow { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; line-height: 1.6; }
+ .jars { font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; line-height: 1.55; columns: 3; column-gap: 6mm; }
+ .page-break { break-before: page; }
+</style></head><body>
+
+<h1>CandidateLite: technology stack</h1>
+<p class="subtitle">Every technology, library and tool in the application, from the browser to the database, with versions</p>
+
+<div class="box">
+<p class="flow">Browser: Ember 7.4 single-page app (HTML, CSS, JavaScript)<br>
+&nbsp;&nbsp;↓ HTTPS, JSON (fetch, session cookie + CSRF header)<br>
+Apache Tomcat 10.1.63 on Java 17: servlet filters (rate limit, authentication, CSRF, tenant, authorization)<br>
+&nbsp;&nbsp;↓<br>
+Apache Camel 4.22 REST routes (XML DSL) → Java services → Hibernate ORM 6.6 → HikariCP 7.1<br>
+&nbsp;&nbsp;↓ JDBC (PostgreSQL driver 42.7)<br>
+PostgreSQL 14+: control-plane tables plus one schema per company, migrated by Flyway 13.14</p>
+</div>
+
+<h2>1. At a glance</h2>
+<table class="layers">
+<tr><th>Layer</th><th>Technology</th></tr>
+<tr><td>Frontend</td><td>Ember.js 7.4 (Octane edition, Glimmer components in <code>.gjs</code> template-tag files), built with Vite 8 and Embroider 4. Plain CSS, no UI framework. Calls the API with the browser's native <code>fetch</code>; no Ember Data.</td></tr>
+<tr><td>Web server</td><td>Apache Tomcat 10.1.63 (Jakarta Servlet 6.0), HTTPS only on port 8443 (TLS 1.2/1.3, HTTP/2).</td></tr>
+<tr><td>Language</td><td>Java 17 for the backend, JavaScript (ES2022+) for the frontend, SQL for migrations, Bash for the scripts.</td></tr>
+<tr><td>API layer</td><td>Apache Camel 4.22 REST DSL, routes defined in XML (<code>camel-routes.xml</code>), served through the Camel servlet.</td></tr>
+<tr><td>Persistence</td><td>Hibernate ORM 6.6 (Jakarta Persistence 3.1) with schema-based multi-tenancy, HikariCP connection pools, PostgreSQL JDBC driver.</td></tr>
+<tr><td>Database</td><td>PostgreSQL 14 or newer. Schema changes are versioned SQL migrations applied by Flyway.</td></tr>
+<tr><td>Security</td><td>BCrypt password hashing, session cookies (Secure, HttpOnly, SameSite=Lax), CSRF tokens, role-based access rules in <code>security.xml</code>, account lockout, Tomcat rate limiting, self-signed TLS certificate.</td></tr>
+<tr><td>Logging</td><td>SLF4J 2.0 with Logback 1.5, writing <code>logs/application.log</code>; Tomcat's own logging bridged in with jul-to-slf4j.</td></tr>
+<tr><td>Testing</td><td>JUnit 6.1 and Mockito 5.25 (unit and integration tests), REST Assured 5.5 (API tests), QUnit (frontend), all with HTML reports.</td></tr>
+<tr><td>Build</td><td>Maven 3.9.12 (wrapper included) for the backend, npm and Node.js 22 for the frontend.</td></tr>
+<tr><td>Runtime bundle</td><td>Azul Zulu 17 JRE for Linux x64, macOS x64 and macOS Apple Silicon, shipped inside the Tomcat folder, so nothing needs installing besides PostgreSQL.</td></tr>
+</table>
+<p class="muted">Not used, on purpose: Spring and Spring Boot, Ember Data, CSS or component frameworks, and Docker (the application runs from one unzipped folder).</p>
+
+<h2>2. Frontend</h2>
+<h3>Runtime (shipped to the browser)</h3>
+<table class="lib">
+<tr><th>Library</th><th>Version</th><th>Purpose</th></tr>
+<tr><td>ember-source</td><td>7.4.2</td><td>Ember.js framework: router, services, components, tracked state.</td></tr>
+<tr><td>@glimmer/component, @glimmer/tracking</td><td>2.2.1</td><td>Component base class and reactive <code>@tracked</code> properties.</td></tr>
+<tr><td>@embroider/router</td><td>3.0.6</td><td>Ember router that supports lazy-loaded routes under Embroider.</td></tr>
+<tr><td>ember-resolver</td><td>13.3.0</td><td>Finds routes, services and components by name.</td></tr>
+<tr><td>ember-load-initializers</td><td>3.0.1</td><td>Loads application initializers.</td></tr>
+<tr><td>ember-modifier</td><td>4.3.0</td><td>Element modifiers (focus handling, DOM events).</td></tr>
+<tr><td>ember-page-title</td><td>9.1.0</td><td>Sets the browser tab title per page.</td></tr>
+<tr><td>@ember/string</td><td>4.0.1</td><td>String helpers used by Ember internals.</td></tr>
+<tr><td>ember-cli-deprecation-workflow</td><td>4.0.1</td><td>Tracks framework deprecations during development.</td></tr>
+<tr><td>Native <code>fetch</code> API</td><td>browser</td><td>All HTTP calls, in one <code>api</code> service that adds the CSRF header and handles expired sessions.</td></tr>
+</table>
+
+<h3>Build tooling</h3>
+<table class="lib">
+<tr><th>Tool</th><th>Version</th><th>Purpose</th></tr>
+<tr><td>Vite</td><td>8.4.2</td><td>Development server and production build (minified bundles in <code>assets/</code>).</td></tr>
+<tr><td>Embroider (@embroider/core, compat, vite, macros)</td><td>4.6.11</td><td>Ember's modern build pipeline on top of Vite.</td></tr>
+<tr><td>ember-cli</td><td>7.4.0</td><td>Ember command-line tool and project blueprint.</td></tr>
+<tr><td>Babel (@babel/core and plugins)</td><td>7.29</td><td>Compiles decorators, template tags and modern JavaScript.</td></tr>
+<tr><td>babel-plugin-ember-template-compilation</td><td>4.0.1</td><td>Compiles <code>&lt;template&gt;</code> blocks in <code>.gjs</code> files.</td></tr>
+<tr><td>decorator-transforms</td><td>2.4.0</td><td>Decorator support (<code>@tracked</code>, <code>@service</code>, <code>@action</code>).</td></tr>
+<tr><td>Node.js / npm</td><td>22.24</td><td>Runs the build only. The finished app is static files inside <code>ROOT.war</code>.</td></tr>
+</table>
+
+<h3>Code quality and tests</h3>
+<table class="lib">
+<tr><th>Tool</th><th>Version</th><th>Purpose</th></tr>
+<tr><td>ESLint (+ eslint-plugin-ember, -n, -qunit)</td><td>9.39.5</td><td>JavaScript linting.</td></tr>
+<tr><td>ember-template-lint</td><td>7.9.4</td><td>Template linting, including accessibility rules.</td></tr>
+<tr><td>Stylelint (+ config-standard)</td><td>17.16.0</td><td>CSS linting.</td></tr>
+<tr><td>Prettier (+ ember-template-tag plugin)</td><td>3.10.2</td><td>Code formatting.</td></tr>
+<tr><td>QUnit, qunit-dom, ember-qunit, @ember/test-helpers</td><td>2.26 / 3.6 / 9.3 / 5.8</td><td>Frontend tests.</td></tr>
+<tr><td>Testem</td><td>3.21.5</td><td>Runs the frontend tests in a headless browser.</td></tr>
+</table>
+
+<h2>3. Backend</h2>
+<h3>Platform</h3>
+<table class="lib">
+<tr><th>Component</th><th>Version</th><th>Purpose</th></tr>
+<tr><td>Java (Azul Zulu JRE/JDK)</td><td>17.0.21</td><td>Language and runtime (<code>maven.compiler.release=17</code>).</td></tr>
+<tr><td>Apache Tomcat</td><td>10.1.63</td><td>Servlet container and HTTPS server. Also provides <code>RateLimitFilter</code> (300 API calls a minute per IP address).</td></tr>
+<tr><td>Jakarta Servlet API</td><td>6.0.0</td><td>Filters and servlets (provided by Tomcat). Six filters run in this order: rate limit, request context, authentication, CSRF, tenant resolution, authorization.</td></tr>
+</table>
+
+<h3>Libraries</h3>
+<table class="lib">
+<tr><th>Library (Maven artifact)</th><th>Version</th><th>Purpose</th></tr>
+<tr><td>Apache Camel: camel-core-engine, camel-core-languages, camel-direct, camel-rest, camel-servlet, camel-xml-io-dsl</td><td>4.22.3</td><td>REST endpoints and routing. Each API operation is a route in <code>camel-routes.xml</code> that calls a Java controller.</td></tr>
+<tr><td>Hibernate ORM (hibernate-core)</td><td>6.6.59.Final</td><td>Object-relational mapping, HQL queries, multi-tenancy (a schema per company, chosen per request).</td></tr>
+<tr><td>HikariCP</td><td>7.1.0</td><td>JDBC connection pools for the control plane and the company schemas.</td></tr>
+<tr><td>PostgreSQL JDBC driver</td><td>42.7.15</td><td>Database connectivity.</td></tr>
+<tr><td>Flyway (flyway-core, flyway-database-postgresql)</td><td>13.14.0</td><td>Versioned database migrations, for the control plane and for every company schema, applied at startup.</td></tr>
+<tr><td>BCrypt (at.favre.lib:bcrypt)</td><td>0.10.2</td><td>Password hashing, cost factor 12.</td></tr>
+<tr><td>Jackson (jackson-databind, jackson-datatype-jsr310)</td><td>2.23.0</td><td>JSON reading and writing, including Java date and time types.</td></tr>
+<tr><td>SLF4J (slf4j-api)</td><td>2.0.20</td><td>Logging API used by all backend code.</td></tr>
+<tr><td>Logback (logback-classic)</td><td>1.5.21</td><td>Logging implementation: <code>logs/application.log</code> with request ID, user, tenant and IP on every line.</td></tr>
+<tr><td>jul-to-slf4j</td><td>2.0.20</td><td>Sends Tomcat's own log messages (for example rate-limit refusals) to the same log.</td></tr>
+</table>
+
+<h3>Configuration files</h3>
+<ul>
+<li><code>web.xml</code>: filter chain, HTTPS-only constraint, session cookie settings.</li>
+<li><code>camel-routes.xml</code>: the REST API. <code>security.xml</code>: which roles may call which operation.</li>
+<li><code>hibernate.cfg.xml</code>, <code>hibernate-tenant.cfg.xml</code>: control-plane and tenant persistence units.</li>
+<li><code>conf/candidatelite.properties</code> (generated per machine): database connection and pool sizes.</li>
+<li><code>conf/candidatelite-logback.xml</code>: logging configuration, kept in Tomcat's <code>conf/</code> folder.</li>
+</ul>
+
+<h2>4. Database</h2>
+<table class="lib">
+<tr><th>Item</th><th>Version</th><th>Details</th></tr>
+<tr><td>PostgreSQL</td><td>14 or newer</td><td>One database, <code>candidatelite</code>. Shared control-plane tables (companies, users, sessions, audit) plus one schema per company (<code>db&lt;orgid&gt;</code>) for candidates, teams and jobs.</td></tr>
+<tr><td>Migrations</td><td>Flyway 13.14</td><td>SQL files in <code>db/controlplane</code> and <code>db/tenant</code>, packaged inside the application jar, with checksums verified by a unit test.</td></tr>
+<tr><td>Database role</td><td>n/a</td><td><code>candidatelite_app</code>, created by <code>setup-database.sh</code> with a generated password. It is not a superuser.</td></tr>
+</table>
+
+<h2>5. Security measures and what implements them</h2>
+<table class="lib">
+<tr><th>Measure</th><th>Implemented with</th><th>Details</th></tr>
+<tr><td>Transport encryption</td><td>Tomcat JSSE</td><td>HTTPS only, TLS 1.2/1.3. HTTP on port 8080 only redirects. A self-signed certificate ships with the zip.</td></tr>
+<tr><td>Passwords</td><td>BCrypt</td><td>Hashed with cost factor 12 and never logged. Accounts lock for 15 minutes after 5 failed logins.</td></tr>
+<tr><td>Sessions</td><td>Servlet session</td><td>Cookie flags Secure, HttpOnly and SameSite=Lax. An expired or invalid cookie is logged and the user is asked to log in again.</td></tr>
+<tr><td>CSRF</td><td>Custom filter</td><td>Per-session token, required in a header on every state-changing request.</td></tr>
+<tr><td>Authorization</td><td><code>security.xml</code> plus filter</td><td>HR and recruiter roles. Recruiters only see their own teams' candidates.</td></tr>
+<tr><td>Tenant isolation</td><td>Hibernate multi-tenancy</td><td>Each company's data lives in its own schema, selected from the session, never from the request.</td></tr>
+<tr><td>Abuse protection</td><td>Tomcat RateLimitFilter</td><td>Returns 429 above the limit, and every refusal is logged.</td></tr>
+<tr><td>XML hardening</td><td>JAXP settings</td><td>DOCTYPE and external entities disabled (XXE), covered by a unit test.</td></tr>
+</table>
+
+<h2>6. Testing</h2>
+<table class="lib">
+<tr><th>Tool</th><th>Version</th><th>Used for</th></tr>
+<tr><td>JUnit Jupiter / JUnit Platform</td><td>6.1.3</td><td>40 unit tests and 38 integration tests against the running application.</td></tr>
+<tr><td>Mockito</td><td>5.25.0</td><td>Mocks in unit tests.</td></tr>
+<tr><td>REST Assured</td><td>5.5.6</td><td>45 API tests covering every API operation, with each request and response in the report.</td></tr>
+<tr><td>JUnit Platform Console Launcher</td><td>6.1.3</td><td>Runs the tests from the Tomcat folder on the bundled Java, without Maven.</td></tr>
+<tr><td>Custom JUnit listener</td><td>n/a</td><td>Writes the HTML test reports (<code>test-report.html</code>, <code>api-test-report.html</code>).</td></tr>
+<tr><td>Maven Surefire / Failsafe</td><td>3.5.4</td><td>Run the same tests during development.</td></tr>
+</table>
+
+<h2>7. Build, packaging and scripts</h2>
+<table class="lib">
+<tr><th>Tool</th><th>Version</th><th>Purpose</th></tr>
+<tr><td>Apache Maven (wrapper <code>mvnw</code>)</td><td>3.9.12</td><td>Backend build. Plugins: maven-compiler-plugin 3.14.1, maven-war-plugin 3.4.0 (all classes packed into one jar).</td></tr>
+<tr><td>npm / Vite</td><td>Node 22</td><td>Frontend build, copied into the WAR.</td></tr>
+<tr><td>Bash scripts</td><td>n/a</td><td><code>quickstart.sh</code>, <code>bin/tomcat.sh</code>, <code>setup-database.sh</code>, <code>seed-demo-data.sh</code>, <code>run-tests.sh</code>, <code>cleanup-test-data.sh</code>, <code>deploy.sh</code>, <code>package-tomcat.sh</code>. They work on Linux and macOS.</td></tr>
+<tr><td>psql / curl</td><td>n/a</td><td>The only tools the scripts need on the target machine, besides PostgreSQL itself.</td></tr>
+<tr><td>OpenSSL</td><td>n/a</td><td>Makes the bundled certificate when the zip is packaged. Not needed on the target machine.</td></tr>
+<tr><td>Headless Chrome, Python 3</td><td>n/a</td><td>Render these PDF documents (development only).</td></tr>
+</table>
+
+<h2 class="page-break">Appendix: every jar the application ships</h2>
+<h3>Application (<code>webapps/ROOT.war</code>, <code>WEB-INF/lib</code>), including transitive dependencies</h3>
+<div class="jars">
+angus-activation-2.0.0<br>antlr4-runtime-4.13.2<br>bcrypt-0.10.2<br>byte-buddy-1.17.8<br>bytes-1.5.0<br>
+camel-api-4.22.3<br>camel-attachments-4.22.3<br>camel-base-4.22.3<br>camel-base-engine-4.22.3<br>camel-core-engine-4.22.3<br>
+camel-core-languages-4.22.3<br>camel-core-model-4.22.3<br>camel-core-processor-4.22.3<br>camel-core-reifier-4.22.3<br>
+camel-direct-4.22.3<br>camel-dsl-support-4.22.3<br>camel-http-base-4.22.3<br>camel-http-common-4.22.3<br>
+camel-management-api-4.22.3<br>camel-rest-4.22.3<br>camel-servlet-4.22.3<br>camel-support-4.22.3<br>camel-util-4.22.3<br>
+camel-util-json-4.22.3<br>camel-xml-io-4.22.3<br>camel-xml-io-dsl-4.22.3<br>camel-xml-io-util-4.22.3<br>camel-xml-jaxp-util-4.22.3<br>
+candidatelite-0.1.0-SNAPSHOT (the application's own code)<br>checker-qual-3.55.1<br>classmate-1.5.1<br>flyway-core-13.14.0<br>
+flyway-database-cockroachdb-13.14.0<br>flyway-database-postgresql-13.14.0<br>hibernate-commons-annotations-7.0.3.Final<br>
+hibernate-core-6.6.59.Final<br>HikariCP-7.1.0<br>istack-commons-runtime-4.1.1<br>jackson-annotations-2.23<br>jackson-core-2.23.0<br>
+jackson-databind-2.23.0<br>jackson-datatype-jsr310-2.23.0<br>jakarta.activation-api-2.1.0<br>jakarta.inject-api-2.0.1<br>
+jakarta.persistence-api-3.1.0<br>jakarta.transaction-api-2.0.1<br>jakarta.xml.bind-api-4.0.0<br>jandex-3.2.0<br>jaxb-core-4.0.2<br>
+jaxb-runtime-4.0.2<br>jboss-logging-3.5.0.Final<br>jul-to-slf4j-2.0.20<br>logback-classic-1.5.21<br>logback-core-1.5.21<br>
+postgresql-42.7.15<br>slf4j-api-2.0.20<br>txw2-4.0.2
+</div>
+
+<h3>Automated tests (<code>automated_testcase/lib</code>; the application's jars above are shared)</h3>
+<div class="jars">
+byte-buddy-agent-1.18.17<br>candidatelite-tests (the test code)<br>commons-codec-1.11<br>commons-lang3-3.18.0<br>commons-logging-1.2<br>
+groovy-4.0.22<br>groovy-json-4.0.22<br>groovy-xml-4.0.22<br>hamcrest-2.2<br>httpclient-4.5.13<br>httpcore-4.4.13<br>httpmime-4.5.13<br>
+json-path-5.5.6<br>jspecify-1.0.0<br>junit-platform-console-standalone-6.1.3<br>mockito-core-5.25.0<br>rest-assured-5.5.6<br>
+rest-assured-common-5.5.6<br>tagsoup-1.2.1<br>xml-path-5.5.6
+</div>
+
+</body></html>

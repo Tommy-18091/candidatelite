@@ -1,0 +1,45 @@
+AI Usage & Development Review
+
+
+
+This document explains to the evaluator how I used AI tools during the development of this application.
+
+
+
+AI Tools Used
+
+- Claude (via Claude Code in VS Code): Used for code generation, implementation, and creating automated test cases.
+
+- Gemini (via Web): Used for brainstorming, architectural discussions, and reviewing ideas.
+
+
+
+Where and How I Used AI
+
+I believe AI is one of the best productivity tools available to developers today. While AI can execute tasks faster than humans, it lacks creative judgment and does not have a mentor to catch its mistakes automatically. Because of that, I took ownership of designing the API, modeling the data, and deciding which tech stack to use and where.
+
+I then used Claude Code inside VS Code to implement the code based on my instructions. After AI generated the implementation, I reviewed the code, tested the outputs manually, and—once my manual testing was complete—shared my test scenarios with AI to generate automated sanity test cases.
+
+
+
+How I Validated AI Output
+
+I followed a two-step validation process:
+
+1. Careful reading: I read through the AI's explanations and generated output thoroughly without skipping details.
+
+2. Code readability and runtime efficiency: I inspected the generated code to ensure it was readable, maintainable, and free from runtime inefficiencies.
+
+
+
+Where I Chose Not to Follow AI Recommendations and Why
+
+Here are three key decisions where I overrode AI suggestions to improve the application's architecture, correctness, and security:
+
+
+
+1. Multi-tenant SaaS design with Hibernate: I chose to implement a multi-tenant SaaS model using Hibernate so the architecture aligns better with high-scale growth and tenant isolation.
+
+2. Using organization ID instead of organization name for tenant identifiers: AI initially used the organization name to derive/create tenant identifiers, which I changed to use the organization ID since two organizations can theoretically share the same name.
+
+3. Enabling HTTPS on Tomcat instead of sticking with HTTP: AI suggested that plain HTTP was acceptable for an interview assignment, whereas I configured HTTPS on Tomcat. Using HTTPS is a baseline security standard, and applications should not rely on unencrypted HTTP even during development or evaluation.

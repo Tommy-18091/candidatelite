@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Security policy, loaded once at startup into SecurityPolicyRegistry.
+
+  <endpoint> rules (deny by default: an /api path with no rule returns 404):
+    path    URL pattern under the context root; {name} matches one path segment
+    method  HTTP method
+    access  public        - no session needed
+            authenticated - valid HttpSession needed
+            tenant        - valid session AND a verified active organization
+    roles   (tenant only) comma-separated roles allowed; omitted = any member role
+            ADMIN = HR, RECRUITER = recruiter (decision D-100). Row-level rules ("a recruiter
+            sees only their own teams") are enforced in the services.
+
+  <rate-limits> and <validation> are added in Slice 2.
+-->
+<security>
+    <endpoints>
+        <endpoint path="/api/health"             method="GET"  access="public"/>
+        <endpoint path="/api/auth/signup"        method="POST" access="public"/>
+        <endpoint path="/api/auth/login"         method="POST" access="public"/>
+
+        <endpoint path="/api/auth/me"            method="GET"  access="authenticated"/>
+        <endpoint path="/api/auth/logout"        method="POST" access="authenticated"/>
+        <endpoint path="/api/auth/change-password" method="POST" access="authenticated"/>
+
+        <endpoint path="/api/org/members"        method="GET"  access="tenant" roles="ADMIN"/>
+        <endpoint path="/api/org/members"        method="POST" access="tenant" roles="ADMIN"/>
+        <endpoint path="/api/org/members/{userId}/teams" method="PUT" access="tenant" roles="ADMIN"/>
+        <endpoint path="/api/audit-logs"         method="GET"  access="tenant" roles="ADMIN"/>
+
+        <endpoint path="/api/teams"              method="GET"  access="tenant" roles="ADMIN,RECRUITER"/>
+        <endpoint path="/api/teams"              method="POST" access="tenant" roles="ADMIN"/>
+
+        <endpoint path="/api/jobs"               method="GET"  access="tenant" roles="ADMIN,RECRUITER"/>
+        <endpoint path="/api/jobs"               method="POST" access="tenant" roles="ADMIN"/>
+        <endpoint path="/api/jobs/{id}/status"   method="PUT"  access="tenant" roles="ADMIN"/>
+
+        <endpoint path="/api/candidates"         method="GET"    access="tenant" roles="ADMIN,RECRUITER"/>
+        <endpoint path="/api/candidates"         method="POST"   access="tenant" roles="ADMIN,RECRUITER"/>
+        <endpoint path="/api/candidates/{id}"    method="GET"    access="tenant" roles="ADMIN,RECRUITER"/>
+        <endpoint path="/api/candidates/{id}"    method="PUT"    access="tenant" roles="ADMIN,RECRUITER"/>
+        <endpoint path="/api/candidates/{id}"    method="DELETE" access="tenant" roles="ADMIN"/>
+        <endpoint path="/api/candidates/{id}/jobs/{jobId}/status" method="PUT" access="tenant" roles="ADMIN"/>
+    </endpoints>
+</security>

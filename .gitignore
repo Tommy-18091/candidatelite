@@ -1,0 +1,17 @@
+# Build output
+backend/target/
+frontend/dist/
+frontend/node_modules/
+frontend/tmp/
+
+# Secrets and local config (the real candidatelite.properties lives in Tomcat's conf/, never here)
+candidatelite.properties
+*.local
+.env.local
+.env.*.local
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
